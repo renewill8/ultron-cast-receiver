@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ultron Cast</title>
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0a0f; overflow: hidden; }
+    #stage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    #stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    #idle { color: #6a6a7a; font: 600 42px/1 -apple-system, Segoe UI, Roboto, sans-serif; letter-spacing: 2px; }
+    #content { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="stage"><div id="idle">ULTRON</div></div>
+  <script>
+    // Ultron custom Cast receiver (App ID 1B9B2DB3). Plan A "snapshot cast": the phone sends a report
+    // snapshot over a custom channel and this page renders it. Content travels in the message, so no
+    // public image host is needed and it works away from home. Also accepts an image URL for larger art.
+    const NS = 'urn:x-cast:com.renewilliams.ultron';
+    const ctx = cast.framework.CastReceiverContext.getInstance();
+    const stage = document.getElementById('stage');
+
+    function showImage(url) { stage.innerHTML = '<img alt="" src="' + url + '">'; }
+    function showHTML(html) {
+      // Rendered in a sandboxed-ish container; the sender controls this content (the user's own reports).
+      stage.innerHTML = '<div id="content">' + html + '</div>';
+    }
+    function showIdle() { stage.innerHTML = '<div id="idle">ULTRON</div>'; }
+
+    ctx.addCustomMessageListener(NS, function (event) {
+      const d = (event && event.data) || {};
+      try {
+        if (d.type === 'image' && d.url) showImage(d.url);
+        else if (d.type === 'html' && typeof d.html === 'string') showHTML(d.html);
+        else if (d.type === 'idle') showIdle();
+      } catch (e) { /* never crash the receiver on a bad payload */ }
+    });
+
+    // Keep the device awake while connected; show idle branding otherwise.
+    const opts = new cast.framework.CastReceiverOptions();
+    opts.disableIdleTimeout = true;
+    opts.customNamespaces = { [NS]: cast.framework.system.MessageType.JSON };
+    ctx.start(opts);
+  </script>
+</body>
+</html>
